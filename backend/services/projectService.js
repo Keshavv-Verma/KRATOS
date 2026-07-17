@@ -1,4 +1,5 @@
 import Project from '../models/Project.js';
+import Endpoint from '../models/Endpoint.js';
 import AppError from '../utils/AppError.js';
 import mongoose from 'mongoose';
 
@@ -17,7 +18,7 @@ const assertValidObjectId = (projectId) => {
   }
 };
 
-const getOwnedProjectOrThrow = async (projectId, ownerId) => {
+export const getOwnedProjectOrThrow = async (projectId, ownerId) => {
   assertValidObjectId(projectId);
 
   const project = await Project.findById(projectId);
@@ -102,6 +103,9 @@ export const deleteProjectService = async (projectId, ownerId) => {
   if (!project) {
     throw new AppError('Project not found', 404);
   }
+
+  // Cascade delete discovered endpoints
+  await Endpoint.deleteMany({ projectId });
 
   return { message: 'Project deleted successfully' };
 };

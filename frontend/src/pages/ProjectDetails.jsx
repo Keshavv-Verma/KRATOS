@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { useProject } from '../hooks/useProjects';
+import { useEndpoints } from '../hooks/useEndpoints';
 import EditProjectModal from '../components/EditProjectModal';
 import DeleteProjectModal from '../components/DeleteProjectModal';
+import UploadSpecification from '../components/UploadSpecification';
+import EndpointTable from '../components/EndpointTable';
+import EndpointDetailsDrawer from '../components/EndpointDetailsDrawer';
 import { formatDistanceToNow } from 'date-fns';
 
 const ProjectDetails = () => {
@@ -17,6 +21,33 @@ const ProjectDetails = () => {
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+
+  const [search, setSearch] = useState('');
+  const [method, setMethod] = useState('');
+  const [tag, setTag] = useState('');
+  const [sortBy, setSortBy] = useState('path');
+  const [sortOrder, setSortOrder] = useState('asc');
+  const [selectedEndpoint, setSelectedEndpoint] = useState(null);
+  const [discoveredCount, setDiscoveredCount] = useState(0);
+
+  const {
+    endpoints,
+    total,
+    loading: endpointsLoading,
+    fetchEndpoints,
+  } = useEndpoints(id, { search, method, tag, sortBy, sortOrder });
+
+  useEffect(() => {
+    if (!search && !method && !tag && !endpointsLoading) {
+      setDiscoveredCount(total);
+    }
+  }, [search, method, tag, total, endpointsLoading]);
+
+  const availableTags = useMemo(() => {
+    const tags = new Set();
+    endpoints.forEach((ep) => (ep.tags || []).forEach((t) => tags.add(t)));
+    return Array.from(tags).sort();
+  }, [endpoints]);
 
   const handleEditSuccess = () => {
     fetchProject();
@@ -35,6 +66,24 @@ const ProjectDetails = () => {
     } finally {
       setDeleteLoading(false);
     }
+  };
+
+  const handleUploadSuccess = (response) => {
+    const count = response?.data?.summary?.total ?? response?.data?.endpoints?.length ?? 0;
+    setDiscoveredCount(count);
+    fetchEndpoints();
+    showToast(response.message || 'Specification uploaded successfully');
+  };
+
+  const handleSpecCleared = (response) => {
+    setDiscoveredCount(0);
+    fetchEndpoints();
+    setSelectedEndpoint(null);
+    showToast(response.message || 'Specification cleared');
+  };
+
+  const scrollToUpload = () => {
+    document.getElementById('upload-specification')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   if (loading) {
@@ -148,37 +197,86 @@ const ProjectDetails = () => {
                   {formatDistanceToNow(new Date(project.updatedAt), { addSuffix: true })}
                 </div>
               </div>
+              <div>
+                <div className="text-sm text-gray-400 mb-1">Discovered Endpoints</div>
+                <div className="text-white">{discoveredCount}</div>
+              </div>
             </div>
           </div>
 
           <div className="bg-gray-900 border border-gray-800 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-white mb-4">Quick Actions</h3>
             <div className="space-y-3">
-              <button className="w-full px-4 py-3 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition-colors text-left">
+              <button
+                onClick={scrollToUpload}
+                className="w-full px-4 py-3 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition-colors text-left"
+              >
                 Upload Swagger/OpenAPI Spec
               </button>
-              <button className="w-full px-4 py-3 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition-colors text-left">
+              <button
+                disabled
+                className="w-full px-4 py-3 bg-gray-800/50 text-gray-500 rounded-lg text-left cursor-not-allowed"
+                title="Coming in a later phase"
+              >
                 Configure Monitoring
               </button>
-              <button className="w-full px-4 py-3 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition-colors text-left">
+              <button
+                disabled
+                className="w-full px-4 py-3 bg-gray-800/50 text-gray-500 rounded-lg text-left cursor-not-allowed"
+                title="Coming in a later phase"
+              >
                 View API Documentation
               </button>
             </div>
           </div>
         </div>
 
-        <div className="bg-gray-900 border border-gray-800 rounded-lg p-12 text-center">
-          <div className="text-gray-400 mb-4">
-            <svg className="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-          </div>
-          <h3 className="text-xl font-semibold text-white mb-2">No Endpoints Yet</h3>
-          <p className="text-gray-400 max-w-md mx-auto">
-            Upload your Swagger or OpenAPI specification to discover and monitor your API endpoints.
-          </p>
+        <div id="upload-specification" className="mb-8">
+          <UploadSpecification
+            projectId={id}
+            hasEndpoints={discoveredCount > 0}
+            onUploadSuccess={handleUploadSuccess}
+            onCleared={handleSpecCleared}
+          />
         </div>
+
+        {discoveredCount === 0 && !endpointsLoading ? (
+          <div className="bg-gray-900 border border-gray-800 rounded-lg p-12 text-center">
+            <div className="text-gray-400 mb-4">
+              <svg className="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+            </div>
+            <h3 className="text-xl font-semibold text-white mb-2">No Endpoints Yet</h3>
+            <p className="text-gray-400 max-w-md mx-auto">
+              Upload your Swagger or OpenAPI specification to discover and browse your API endpoints.
+            </p>
+          </div>
+        ) : (
+          <EndpointTable
+            endpoints={endpoints}
+            loading={endpointsLoading}
+            search={search}
+            method={method}
+            tag={tag}
+            sortBy={sortBy}
+            sortOrder={sortOrder}
+            availableTags={availableTags}
+            onSearchChange={setSearch}
+            onMethodChange={setMethod}
+            onTagChange={setTag}
+            onSortByChange={setSortBy}
+            onSortOrderChange={setSortOrder}
+            onEndpointClick={setSelectedEndpoint}
+          />
+        )}
       </main>
+
+      <EndpointDetailsDrawer
+        endpoint={selectedEndpoint}
+        isOpen={Boolean(selectedEndpoint)}
+        onClose={() => setSelectedEndpoint(null)}
+      />
 
       <EditProjectModal
         isOpen={isEditModalOpen}

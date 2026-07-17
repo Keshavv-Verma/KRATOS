@@ -5,6 +5,8 @@ import cors from 'cors';
 import { connectDB } from './config/database.js';
 import authRoutes from './routes/authRoutes.js';
 import projectRoutes from './routes/projectRoutes.js';
+import specificationRoutes from './routes/specification.routes.js';
+import endpointRoutes from './routes/endpoint.routes.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 
 dotenv.config();
@@ -18,13 +20,15 @@ app.use(cors({
     : 'http://localhost:5173',
   credentials: true,
 }));
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '6mb' }));
+app.use(express.urlencoded({ extended: true, limit: '6mb' }));
 app.use(cookieParser());
 
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/projects', projectRoutes);
+app.use('/api/projects', specificationRoutes);
+app.use('/api/endpoints', endpointRoutes);
 
 // Error handling
 app.use(notFound);
