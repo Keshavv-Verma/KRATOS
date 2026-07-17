@@ -4,7 +4,8 @@ import { formatDistanceToNow } from 'date-fns';
 const ProjectCard = ({ project, onEdit, onDelete }) => {
   const navigate = useNavigate();
 
-  const handleClick = () => {
+  const handleOpen = (e) => {
+    e?.stopPropagation();
     navigate(`/projects/${project.id}`);
   };
 
@@ -20,10 +21,9 @@ const ProjectCard = ({ project, onEdit, onDelete }) => {
 
   return (
     <div
-      onClick={handleClick}
+      onClick={handleOpen}
       className="bg-premium-gradient border border-white/5 rounded-xl p-6 hover:border-white/15 hover:-translate-y-1.5 hover:shadow-premium hover:shadow-premium-glow transition-all duration-300 ease-out cursor-pointer group relative overflow-hidden"
     >
-      {/* Decorative top-right gradient glow */}
       <div className="absolute top-0 right-0 w-24 h-24 bg-gradient-to-br from-white/5 to-transparent rounded-bl-full pointer-events-none transition-opacity duration-300 opacity-50 group-hover:opacity-100" />
 
       <div className="flex items-start justify-between mb-4 relative z-10">
@@ -32,11 +32,10 @@ const ProjectCard = ({ project, onEdit, onDelete }) => {
             <h3 className="text-lg font-semibold text-white truncate group-hover:text-gray-200 transition-colors">
               {project.name}
             </h3>
-            {/* Status Pulse Indicator */}
             <div className="flex items-center gap-1.5 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-[10px] uppercase tracking-wider font-semibold px-2 py-0.5 rounded-full shrink-0">
               <span className="relative flex h-1.5 w-1.5">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
               </span>
               Active
             </div>
@@ -49,8 +48,16 @@ const ProjectCard = ({ project, onEdit, onDelete }) => {
           </div>
         </div>
 
-        {/* Action Buttons */}
         <div className="flex gap-1.5 opacity-0 group-hover:opacity-100 transition-all duration-200 scale-95 group-hover:scale-100 relative z-20">
+          <button
+            onClick={handleOpen}
+            className="p-2 text-gray-400 hover:text-white hover:bg-white/5 rounded-lg border border-transparent hover:border-white/10 transition-all"
+            title="Open Project"
+          >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
+            </svg>
+          </button>
           <button
             onClick={handleEdit}
             className="p-2 text-gray-400 hover:text-white hover:bg-white/5 rounded-lg border border-transparent hover:border-white/10 transition-all"
@@ -85,12 +92,15 @@ const ProjectCard = ({ project, onEdit, onDelete }) => {
           </svg>
           <span>Created {formatDistanceToNow(new Date(project.createdAt), { addSuffix: true })}</span>
         </div>
-        <div className="text-gray-400 group-hover:text-white transition-colors flex items-center gap-0.5">
-          <span>Manage</span>
+        <button
+          onClick={handleOpen}
+          className="text-gray-400 group-hover:text-white transition-colors flex items-center gap-1 font-medium"
+        >
+          <span>Open</span>
           <svg className="w-3 h-3 transform group-hover:translate-x-0.5 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
           </svg>
-        </div>
+        </button>
       </div>
     </div>
   );

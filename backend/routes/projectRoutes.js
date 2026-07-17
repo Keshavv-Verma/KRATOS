@@ -17,7 +17,7 @@ router.use(authenticate);
 router.post('/', validateCreateProject, createProject);
 router.get('/', getProjects);
 router.get('/:id', getProjectById);
-router.put('/:id', validateUpdateProject, updateProject);
+router.patch('/:id', validateUpdateProject, updateProject);
 router.delete('/:id', deleteProject);
 
 export default router;

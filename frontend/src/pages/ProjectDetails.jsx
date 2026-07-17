@@ -1,48 +1,39 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { getProjectById, deleteProject } from '../services/projectService';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
+import { useProject } from '../hooks/useProjects';
 import EditProjectModal from '../components/EditProjectModal';
+import DeleteProjectModal from '../components/DeleteProjectModal';
 import { formatDistanceToNow } from 'date-fns';
 
 const ProjectDetails = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [project, setProject] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
+  const { showToast } = useToast();
+  const { project, loading, error, fetchProject, deleteProject } = useProject(id);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-
-  const fetchProject = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const response = await getProjectById(id);
-      setProject(response.data);
-    } catch (err) {
-      setError(err.response?.data?.message || 'Failed to fetch project');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchProject();
-  }, [id]);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
   const handleEditSuccess = () => {
     fetchProject();
+    showToast('Project updated successfully');
   };
 
-  const handleDelete = async () => {
-    if (window.confirm(`Are you sure you want to delete "${project?.name}"?`)) {
-      try {
-        await deleteProject(id);
-        navigate('/dashboard');
-      } catch (err) {
-        setError('Failed to delete project');
-      }
+  const handleDeleteConfirm = async () => {
+    setDeleteLoading(true);
+    setDeleteError('');
+    try {
+      await deleteProject();
+      showToast('Project deleted successfully');
+      navigate('/dashboard');
+    } catch (err) {
+      setDeleteError(err.response?.data?.message || 'Failed to delete project');
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
@@ -56,15 +47,20 @@ const ProjectDetails = () => {
 
   if (error || !project) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
+      <div className="min-h-screen bg-black flex flex-col items-center justify-center gap-4">
         <div className="text-red-400">{error || 'Project not found'}</div>
+        <button
+          onClick={() => navigate('/dashboard')}
+          className="px-4 py-2 text-sm text-gray-300 hover:text-white border border-white/10 rounded-xl"
+        >
+          Back to Dashboard
+        </button>
       </div>
     );
   }
 
   return (
     <div className="min-h-screen bg-black">
-      {/* Header */}
       <header className="border-b border-gray-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
@@ -96,9 +92,7 @@ const ProjectDetails = () => {
         </div>
       </header>
 
-      {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {/* Breadcrumb */}
         <div className="mb-6 flex items-center gap-2 text-sm text-gray-400">
           <button onClick={() => navigate('/dashboard')} className="hover:text-white transition-colors">
             Dashboard
@@ -109,7 +103,6 @@ const ProjectDetails = () => {
           <span className="text-white">{project.name}</span>
         </div>
 
-        {/* Project Header */}
         <div className="bg-gray-900 border border-gray-800 rounded-lg p-8 mb-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div>
@@ -127,7 +120,10 @@ const ProjectDetails = () => {
                 Edit Project
               </button>
               <button
-                onClick={handleDelete}
+                onClick={() => {
+                  setDeleteError('');
+                  setIsDeleteModalOpen(true);
+                }}
                 className="px-4 py-2 bg-transparent border border-red-500/20 text-red-400 hover:bg-red-500/5 rounded-lg font-medium transition-colors"
               >
                 Delete Project
@@ -136,7 +132,6 @@ const ProjectDetails = () => {
           </div>
         </div>
 
-        {/* Project Info */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
           <div className="bg-gray-900 border border-gray-800 rounded-lg p-6">
             <h3 className="text-lg font-semibold text-white mb-4">Project Information</h3>
@@ -172,7 +167,6 @@ const ProjectDetails = () => {
           </div>
         </div>
 
-        {/* Empty State for Endpoints */}
         <div className="bg-gray-900 border border-gray-800 rounded-lg p-12 text-center">
           <div className="text-gray-400 mb-4">
             <svg className="w-16 h-16 mx-auto" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -186,12 +180,24 @@ const ProjectDetails = () => {
         </div>
       </main>
 
-      {/* Edit Project Modal */}
       <EditProjectModal
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
         onSuccess={handleEditSuccess}
         project={project}
+      />
+
+      <DeleteProjectModal
+        isOpen={isDeleteModalOpen}
+        project={project}
+        loading={deleteLoading}
+        error={deleteError}
+        onConfirm={handleDeleteConfirm}
+        onClose={() => {
+          if (deleteLoading) return;
+          setIsDeleteModalOpen(false);
+          setDeleteError('');
+        }}
       />
     </div>
   );

@@ -6,6 +6,8 @@ import {
   deleteProjectService,
 } from '../services/projectService.js';
 
+const getErrorStatus = (error) => error.statusCode || 500;
+
 export const createProject = async (req, res) => {
   try {
     const { name, description, baseUrl } = req.body;
@@ -23,7 +25,7 @@ export const createProject = async (req, res) => {
       data: project,
     });
   } catch (error) {
-    res.status(400).json({
+    res.status(error.statusCode || 400).json({
       success: false,
       message: error.message,
     });
@@ -39,6 +41,7 @@ export const getProjects = async (req, res) => {
 
     res.status(200).json({
       success: true,
+      message: 'Projects fetched successfully',
       data: { projects },
     });
   } catch (error) {
@@ -58,10 +61,11 @@ export const getProjectById = async (req, res) => {
 
     res.status(200).json({
       success: true,
+      message: 'Project fetched successfully',
       data: project,
     });
   } catch (error) {
-    res.status(404).json({
+    res.status(getErrorStatus(error)).json({
       success: false,
       message: error.message,
     });
@@ -74,11 +78,12 @@ export const updateProject = async (req, res) => {
     const ownerId = req.user._id;
     const { name, description, baseUrl } = req.body;
 
-    const project = await updateProjectService(id, ownerId, {
-      name,
-      description,
-      baseUrl,
-    });
+    const updateData = {};
+    if (name !== undefined) updateData.name = name;
+    if (description !== undefined) updateData.description = description;
+    if (baseUrl !== undefined) updateData.baseUrl = baseUrl;
+
+    const project = await updateProjectService(id, ownerId, updateData);
 
     res.status(200).json({
       success: true,
@@ -86,7 +91,7 @@ export const updateProject = async (req, res) => {
       data: project,
     });
   } catch (error) {
-    res.status(404).json({
+    res.status(getErrorStatus(error)).json({
       success: false,
       message: error.message,
     });
@@ -103,9 +108,10 @@ export const deleteProject = async (req, res) => {
     res.status(200).json({
       success: true,
       message: result.message,
+      data: null,
     });
   } catch (error) {
-    res.status(404).json({
+    res.status(getErrorStatus(error)).json({
       success: false,
       message: error.message,
     });

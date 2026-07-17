@@ -1,46 +1,29 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { useToast } from '../context/ToastContext';
 import { useNavigate } from 'react-router-dom';
-import { getProjects, deleteProject } from '../services/projectService';
+import { useProjects } from '../hooks/useProjects';
 import ProjectCard from '../components/ProjectCard';
 import CreateProjectModal from '../components/CreateProjectModal';
 import EditProjectModal from '../components/EditProjectModal';
+import DeleteProjectModal from '../components/DeleteProjectModal';
+import { deleteProject } from '../services/projectApi';
 
 const Dashboard = () => {
   const { user, logoutUser } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
-  const [projects, setProjects] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeFilter, setActiveFilter] = useState('all'); // 'all', 'active', 'healthy'
+  const [activeFilter, setActiveFilter] = useState('all');
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [editingProject, setEditingProject] = useState(null);
+  const [deletingProject, setDeletingProject] = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
 
-  const fetchProjects = async () => {
-    setLoading(true);
-    setError('');
-    try {
-      const response = await getProjects(searchQuery);
-      setProjects(response.data.projects);
-    } catch (err) {
-      setError('Failed to fetch projects');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchProjects();
-  }, []);
-
-  useEffect(() => {
-    const debounceTimer = setTimeout(() => {
-      fetchProjects();
-    }, 300);
-    return () => clearTimeout(debounceTimer);
-  }, [searchQuery]);
+  const { projects, loading, error, setError, fetchProjects } = useProjects(searchQuery);
 
   const handleLogout = async () => {
     await logoutUser();
@@ -48,7 +31,8 @@ const Dashboard = () => {
   };
 
   const handleCreateSuccess = () => {
-    fetchProjects();
+    fetchProjects(searchQuery);
+    showToast('Project created successfully');
   };
 
   const handleEdit = (project) => {
@@ -57,43 +41,52 @@ const Dashboard = () => {
   };
 
   const handleEditSuccess = () => {
-    fetchProjects();
+    fetchProjects(searchQuery);
     setEditingProject(null);
+    showToast('Project updated successfully');
   };
 
-  const handleDelete = async (project) => {
-    if (window.confirm(`Are you sure you want to delete "${project.name}"?`)) {
-      try {
-        await deleteProject(project.id);
-        fetchProjects();
-      } catch (err) {
-        setError('Failed to delete project');
-      }
+  const handleDeleteRequest = (project) => {
+    setDeletingProject(project);
+    setDeleteError('');
+    setIsDeleteModalOpen(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    if (!deletingProject) return;
+    setDeleteLoading(true);
+    setDeleteError('');
+    try {
+      await deleteProject(deletingProject.id);
+      setIsDeleteModalOpen(false);
+      setDeletingProject(null);
+      await fetchProjects(searchQuery);
+      showToast('Project deleted successfully');
+    } catch (err) {
+      setDeleteError(err.response?.data?.message || 'Failed to delete project');
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
-  // Perform client-side filtering based on selected pills
-  const filteredProjects = projects.filter(project => {
-    const matchesSearch = project.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+  const filteredProjects = projects.filter((project) => {
+    const matchesSearch =
+      project.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       project.baseUrl.toLowerCase().includes(searchQuery.toLowerCase());
-    
-    // In future phases active/healthy status will come from backend, for now all are active & healthy
+
     if (activeFilter === 'all') return matchesSearch;
-    return matchesSearch; // Keep showing for prototype
+    return matchesSearch;
   });
 
-  // Calculate statistics
   const totalProjectsCount = projects.length;
-  const healthyProjectsCount = projects.length; // mock for now
-  const uptimePercentage = projects.length > 0 ? "100%" : "0%";
+  const healthyProjectsCount = projects.length;
+  const uptimePercentage = projects.length > 0 ? '100%' : '0%';
 
   return (
     <div className="min-h-screen bg-black bg-grid-pattern relative">
-      {/* Dynamic Background Glows */}
       <div className="absolute top-0 left-1/4 w-[600px] h-[300px] bg-white/[0.01] rounded-full blur-[120px] pointer-events-none" />
       <div className="absolute bottom-10 right-1/4 w-[500px] h-[250px] bg-white/[0.01] rounded-full blur-[100px] pointer-events-none" />
 
-      {/* Header / Navbar */}
       <header className="sticky top-0 z-40 bg-black/45 backdrop-blur-md border-b border-white/5 transition-all">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
@@ -127,10 +120,7 @@ const Dashboard = () => {
         </div>
       </header>
 
-      {/* Main Workspace */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 relative z-10">
-        
-        {/* Welcome Section */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
           <div>
             <h2 className="text-3xl font-extrabold tracking-tight text-white mb-2">
@@ -151,9 +141,7 @@ const Dashboard = () => {
           </button>
         </div>
 
-        {/* Statistics Bar */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-10">
-          {/* Card 1: Total Projects */}
           <div className="bg-premium-gradient border border-white/5 rounded-xl p-5 relative overflow-hidden group">
             <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-white/5 to-transparent rounded-bl-full pointer-events-none" />
             <div className="text-gray-500 text-xs font-semibold uppercase tracking-wider mb-2">Total Projects</div>
@@ -163,7 +151,6 @@ const Dashboard = () => {
             </div>
           </div>
 
-          {/* Card 2: Healthy APIs */}
           <div className="bg-premium-gradient border border-white/5 rounded-xl p-5 relative overflow-hidden group">
             <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-emerald-500/5 to-transparent rounded-bl-full pointer-events-none" />
             <div className="text-gray-500 text-xs font-semibold uppercase tracking-wider mb-2">API Health</div>
@@ -173,7 +160,6 @@ const Dashboard = () => {
             </div>
           </div>
 
-          {/* Card 3: Uptime */}
           <div className="bg-premium-gradient border border-white/5 rounded-xl p-5 relative overflow-hidden group sm:col-span-2 lg:col-span-1">
             <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-white/5 to-transparent rounded-bl-full pointer-events-none" />
             <div className="text-gray-500 text-xs font-semibold uppercase tracking-wider mb-2">System Status</div>
@@ -184,9 +170,7 @@ const Dashboard = () => {
           </div>
         </div>
 
-        {/* Filter Controls & Search */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-          {/* Search Box */}
           <div className="relative w-full max-w-md">
             <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
               <svg className="h-4 w-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -202,52 +186,33 @@ const Dashboard = () => {
             />
           </div>
 
-          {/* Filter Pills */}
           <div className="flex gap-2 shrink-0">
-            <button
-              onClick={() => setActiveFilter('all')}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all ${
-                activeFilter === 'all'
-                  ? 'bg-white text-black border-white'
-                  : 'bg-transparent text-gray-400 border-white/10 hover:border-white/20 hover:text-white'
-              }`}
-            >
-              All Projects
-            </button>
-            <button
-              onClick={() => setActiveFilter('active')}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all ${
-                activeFilter === 'active'
-                  ? 'bg-white text-black border-white'
-                  : 'bg-transparent text-gray-400 border-white/10 hover:border-white/20 hover:text-white'
-              }`}
-            >
-              Active
-            </button>
-            <button
-              onClick={() => setActiveFilter('healthy')}
-              className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all ${
-                activeFilter === 'healthy'
-                  ? 'bg-white text-black border-white'
-                  : 'bg-transparent text-gray-400 border-white/10 hover:border-white/20 hover:text-white'
-              }`}
-            >
-              Healthy
-            </button>
+            {['all', 'active', 'healthy'].map((filter) => (
+              <button
+                key={filter}
+                onClick={() => setActiveFilter(filter)}
+                className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all ${
+                  activeFilter === filter
+                    ? 'bg-white text-black border-white'
+                    : 'bg-transparent text-gray-400 border-white/10 hover:border-white/20 hover:text-white'
+                }`}
+              >
+                {filter === 'all' ? 'All Projects' : filter.charAt(0).toUpperCase() + filter.slice(1)}
+              </button>
+            ))}
           </div>
         </div>
 
-        {/* Error Alert */}
         {error && (
           <div className="bg-red-500/10 border border-red-500/20 text-red-400 px-4 py-3.5 rounded-xl mb-6 font-medium text-sm flex items-center gap-3">
             <svg className="w-5 h-5 text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
             </svg>
             {error}
+            <button onClick={() => setError('')} className="ml-auto text-red-400/70 hover:text-red-400">×</button>
           </div>
         )}
 
-        {/* Loading Spinner */}
         {loading ? (
           <div className="flex flex-col items-center justify-center py-20">
             <div className="relative h-10 w-10">
@@ -258,7 +223,6 @@ const Dashboard = () => {
           </div>
         ) : (
           <>
-            {/* Empty State */}
             {filteredProjects.length === 0 ? (
               <div className="bg-premium-gradient border border-white/5 rounded-2xl p-16 text-center shadow-lg relative overflow-hidden animate-glow-pulse">
                 <div className="absolute -top-24 -left-24 w-48 h-48 bg-white/[0.01] rounded-full blur-3xl pointer-events-none" />
@@ -269,7 +233,9 @@ const Dashboard = () => {
                 </div>
                 <h3 className="text-xl font-bold text-white mb-2">No projects configured</h3>
                 <p className="text-gray-400 max-w-sm mx-auto mb-8 text-sm leading-relaxed">
-                  {searchQuery ? 'No API projects match your search query.' : 'Add your first microservice or REST API server to start monitoring health status.'}
+                  {searchQuery
+                    ? 'No API projects match your search query.'
+                    : 'Add your first microservice or REST API server to start monitoring health status.'}
                 </p>
                 {!searchQuery && (
                   <button
@@ -284,14 +250,13 @@ const Dashboard = () => {
                 )}
               </div>
             ) : (
-              /* Projects Grid */
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {filteredProjects.map((project) => (
                   <ProjectCard
                     key={project.id}
                     project={project}
                     onEdit={handleEdit}
-                    onDelete={handleDelete}
+                    onDelete={handleDeleteRequest}
                   />
                 ))}
               </div>
@@ -300,14 +265,12 @@ const Dashboard = () => {
         )}
       </main>
 
-      {/* Create Project Modal */}
       <CreateProjectModal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
         onSuccess={handleCreateSuccess}
       />
 
-      {/* Edit Project Modal */}
       <EditProjectModal
         isOpen={isEditModalOpen}
         onClose={() => {
@@ -316,6 +279,20 @@ const Dashboard = () => {
         }}
         onSuccess={handleEditSuccess}
         project={editingProject}
+      />
+
+      <DeleteProjectModal
+        isOpen={isDeleteModalOpen}
+        project={deletingProject}
+        loading={deleteLoading}
+        error={deleteError}
+        onConfirm={handleDeleteConfirm}
+        onClose={() => {
+          if (deleteLoading) return;
+          setIsDeleteModalOpen(false);
+          setDeletingProject(null);
+          setDeleteError('');
+        }}
       />
     </div>
   );

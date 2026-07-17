@@ -31,12 +31,25 @@ export const validateCreateProject = (req, res, next) => {
     });
   }
 
-  if (description && typeof description === 'string' && description.trim().length > 500) {
-    return res.status(400).json({
-      success: false,
-      message: 'Description cannot exceed 500 characters',
-    });
+  if (description !== undefined && description !== null) {
+    if (typeof description !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: 'Description must be a string',
+      });
+    }
+
+    if (description.trim().length > 500) {
+      return res.status(400).json({
+        success: false,
+        message: 'Description cannot exceed 500 characters',
+      });
+    }
   }
+
+  req.body.name = name.trim();
+  req.body.baseUrl = baseUrl.trim();
+  req.body.description = typeof description === 'string' ? description.trim() : '';
 
   next();
 };
@@ -58,6 +71,8 @@ export const validateUpdateProject = (req, res, next) => {
         message: 'Project name cannot exceed 100 characters',
       });
     }
+
+    req.body.name = name.trim();
   }
 
   if (baseUrl !== undefined) {
@@ -76,15 +91,26 @@ export const validateUpdateProject = (req, res, next) => {
         message: 'Base URL must be a valid URL',
       });
     }
+
+    req.body.baseUrl = baseUrl.trim();
   }
 
   if (description !== undefined) {
-    if (typeof description === 'string' && description.trim().length > 500) {
+    if (typeof description !== 'string') {
+      return res.status(400).json({
+        success: false,
+        message: 'Description must be a string',
+      });
+    }
+
+    if (description.trim().length > 500) {
       return res.status(400).json({
         success: false,
         message: 'Description cannot exceed 500 characters',
       });
     }
+
+    req.body.description = description.trim();
   }
 
   next();

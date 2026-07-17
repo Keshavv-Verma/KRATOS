@@ -58,6 +58,8 @@ const projectSchema = new mongoose.Schema(
 
 // Index for efficient queries by owner
 projectSchema.index({ owner: 1, createdAt: -1 });
+// Prevent duplicate project names per user
+projectSchema.index({ owner: 1, name: 1 }, { unique: true });
 
 const Project = mongoose.model('Project', projectSchema);
 

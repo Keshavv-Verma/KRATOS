@@ -106,5 +106,16 @@
   .bg-premium-gradient-hover {
     background: linear-gradient(145deg, #141419 0%, #0a0a0d 50%, #111116 100%);
   }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
 }
 
