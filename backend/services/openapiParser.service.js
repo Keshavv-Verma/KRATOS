@@ -206,10 +206,9 @@ export const extractEndpoints = (api) => {
 };
 
 /**
- * Full pipeline: parse file → validate → extract endpoints.
+ * Full pipeline from an already-parsed object: validate → extract endpoints.
  */
-export const parseOpenApiSpecification = async (buffer, filename) => {
-  const apiObject = parseSpecificationContent(buffer, filename);
+export const parseOpenApiFromObject = async (apiObject) => {
   const api = await validateAndDereference(apiObject);
   const endpoints = extractEndpoints(api);
 
@@ -222,5 +221,14 @@ export const parseOpenApiSpecification = async (buffer, filename) => {
     },
     endpoints,
     endpointCount: endpoints.length,
+    importType: 'swagger',
   };
+};
+
+/**
+ * Full pipeline: parse file → validate → extract endpoints.
+ */
+export const parseOpenApiSpecification = async (buffer, filename) => {
+  const apiObject = parseSpecificationContent(buffer, filename);
+  return parseOpenApiFromObject(apiObject);
 };

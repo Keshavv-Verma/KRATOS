@@ -1,0 +1,543 @@
+{
+  "title": "TechNexus",
+  "version": "v1",
+  "baseUrl": "/api",
+  "endpoints": [
+    {
+      "method": "POST",
+      "path": "/auth/register",
+      "summary": "Register a new user",
+      "description": "Register a new user",
+      "tags": [
+        "authentication",
+        "public"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/auth/login",
+      "summary": "Login user",
+      "description": "Login user",
+      "tags": [
+        "authentication",
+        "public"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/auth/refresh-token",
+      "summary": "Generate a new access token using refresh token",
+      "description": "Generate a new access token using refresh token",
+      "tags": [
+        "authentication",
+        "public"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/auth/logout",
+      "summary": "Logout current user",
+      "description": "Logout current user",
+      "tags": [
+        "authentication",
+        "public"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/auth/profile",
+      "summary": "Get logged in user profile",
+      "description": "Get logged in user profile",
+      "tags": [
+        "authentication",
+        "protected"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/auth/profile",
+      "summary": "Update user profile",
+      "description": "Update user profile",
+      "tags": [
+        "authentication",
+        "protected"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/auth/change-password",
+      "summary": "Change account password",
+      "description": "Change account password",
+      "tags": [
+        "authentication",
+        "protected"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/products",
+      "summary": "Get all active products",
+      "description": "Get all active products",
+      "tags": [
+        "products",
+        "public"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/products/{productId}",
+      "summary": "Get single product details",
+      "description": "Get single product details",
+      "tags": [
+        "products",
+        "public"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/products/search",
+      "summary": "Search products",
+      "description": "Search products",
+      "tags": [
+        "products",
+        "public"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/products/category/{category}",
+      "summary": "Get products by category",
+      "description": "Get products by category",
+      "tags": [
+        "products",
+        "public"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/products",
+      "summary": "Create product",
+      "description": "Create product",
+      "tags": [
+        "products",
+        "admin"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/products/{productId}",
+      "summary": "Update product",
+      "description": "Update product",
+      "tags": [
+        "products",
+        "admin"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/products/{productId}",
+      "summary": "Delete product",
+      "description": "Delete product",
+      "tags": [
+        "products",
+        "admin"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/cart",
+      "summary": "Get user's cart",
+      "description": "Get user's cart",
+      "tags": [
+        "cart",
+        "protected"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/cart",
+      "summary": "Add product to cart",
+      "description": "Add product to cart",
+      "tags": [
+        "cart",
+        "protected"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/cart/{cartItemId}",
+      "summary": "Update cart item quantity",
+      "description": "Update cart item quantity",
+      "tags": [
+        "cart",
+        "protected"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/cart/{cartItemId}",
+      "summary": "Remove item from cart",
+      "description": "Remove item from cart",
+      "tags": [
+        "cart",
+        "protected"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/cart",
+      "summary": "Clear entire cart",
+      "description": "Clear entire cart",
+      "tags": [
+        "cart",
+        "protected"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/orders",
+      "summary": "Place order",
+      "description": "Place order",
+      "tags": [
+        "orders",
+        "protected"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/orders",
+      "summary": "Get logged in user's orders",
+      "description": "Get logged in user's orders",
+      "tags": [
+        "orders",
+        "protected"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/orders/{orderId}",
+      "summary": "Get order details",
+      "description": "Get order details",
+      "tags": [
+        "orders",
+        "protected"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/orders/{orderId}/cancel",
+      "summary": "Cancel order",
+      "description": "Cancel order",
+      "tags": [
+        "orders",
+        "protected"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/orders/all",
+      "summary": "Get all orders",
+      "description": "Get all orders",
+      "tags": [
+        "orders",
+        "admin"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/orders/{orderId}/status",
+      "summary": "Update order status",
+      "description": "Update order status",
+      "tags": [
+        "orders",
+        "admin"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/payments/create-order",
+      "summary": "Create Razorpay order",
+      "description": "Create Razorpay order",
+      "tags": [
+        "payments",
+        "protected"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/payments/verify",
+      "summary": "Verify payment signature",
+      "description": "Verify payment signature",
+      "tags": [
+        "payments",
+        "protected"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/payments/{paymentId}",
+      "summary": "Get payment details",
+      "description": "Get payment details",
+      "tags": [
+        "payments",
+        "protected"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/reviews/product/{productId}",
+      "summary": "Get reviews for a product",
+      "description": "Get reviews for a product",
+      "tags": [
+        "reviews",
+        "public"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/reviews",
+      "summary": "Create review",
+      "description": "Create review",
+      "tags": [
+        "reviews",
+        "protected"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/reviews/{reviewId}",
+      "summary": "Update review",
+      "description": "Update review",
+      "tags": [
+        "reviews",
+        "protected"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/reviews/{reviewId}",
+      "summary": "Delete review",
+      "description": "Delete review",
+      "tags": [
+        "reviews",
+        "protected"
+      ],
+      "headers": [
+        {
+          "name": "Authorization",
+          "required": true
+        }
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/ai/recommendations",
+      "summary": "Get Gemini-powered product recommendations",
+      "description": "Get Gemini-powered product recommendations",
+      "tags": [
+        "aiRecommendations",
+        "public"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/admin/dashboard",
+      "summary": "Dashboard statistics",
+      "description": "Dashboard statistics",
+      "tags": [
+        "admin",
+        "dashboard"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/admin/users",
+      "summary": "Get all users",
+      "description": "Get all users",
+      "tags": [
+        "admin",
+        "users"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/admin/users/{userId}",
+      "summary": "Get user details",
+      "description": "Get user details",
+      "tags": [
+        "admin",
+        "users"
+      ]
+    },
+    {
+      "method": "PATCH",
+      "path": "/admin/users/{userId}",
+      "summary": "Update user",
+      "description": "Update user",
+      "tags": [
+        "admin",
+        "users"
+      ]
+    },
+    {
+      "method": "DELETE",
+      "path": "/admin/users/{userId}",
+      "summary": "Delete user",
+      "description": "Delete user",
+      "tags": [
+        "admin",
+        "users"
+      ]
+    },
+    {
+      "method": "POST",
+      "path": "/upload/product-image",
+      "summary": "Upload product image",
+      "description": "Upload product image",
+      "tags": [
+        "uploads"
+      ]
+    },
+    {
+      "method": "GET",
+      "path": "/health",
+      "summary": "API health check",
+      "description": "API health check",
+      "tags": [
+        "health"
+      ]
+    }
+  ]
+}

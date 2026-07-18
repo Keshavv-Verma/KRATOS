@@ -16,11 +16,13 @@ const UploadSpecification = ({ projectId, hasEndpoints = false, onUploadSuccess,
   const [progress, setProgress] = useState(0);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [report, setReport] = useState(null);
   const [clearing, setClearing] = useState(false);
 
   const resetMessages = () => {
     setError('');
     setSuccess('');
+    setReport(null);
   };
 
   const handleFile = async (file) => {
@@ -53,10 +55,11 @@ const UploadSpecification = ({ projectId, hasEndpoints = false, onUploadSuccess,
       });
 
       setProgress(100);
-      setSuccess(response.message || 'Specification uploaded successfully.');
+      setSuccess(response.message || 'Import completed successfully.');
+      setReport(response.data?.report || null);
       onUploadSuccess?.(response);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to upload specification.');
+      setError(err.response?.data?.message || 'Failed to upload file.');
     } finally {
       setUploading(false);
       if (inputRef.current) inputRef.current.value = '';
@@ -72,17 +75,17 @@ const UploadSpecification = ({ projectId, hasEndpoints = false, onUploadSuccess,
   };
 
   const handleClear = async () => {
-    if (!window.confirm('Remove the uploaded specification and all discovered endpoints?')) {
+    if (!window.confirm('Remove all imported endpoints for this project?')) {
       return;
     }
     resetMessages();
     setClearing(true);
     try {
       const response = await deleteSpecification(projectId);
-      setSuccess(response.message || 'Specification cleared.');
+      setSuccess(response.message || 'Endpoints cleared.');
       onCleared?.(response);
     } catch (err) {
-      setError(err.response?.data?.message || 'Failed to clear specification.');
+      setError(err.response?.data?.message || 'Failed to clear endpoints.');
     } finally {
       setClearing(false);
     }
@@ -94,7 +97,8 @@ const UploadSpecification = ({ projectId, hasEndpoints = false, onUploadSuccess,
         <div>
           <h3 className="text-lg font-semibold text-white mb-1">Upload Specification</h3>
           <p className="text-sm text-gray-400">
-            Import an OpenAPI 3.x or Swagger 2.0 file (.json, .yaml, .yml) to discover endpoints.
+            Upload OpenAPI/Swagger, or any JSON file with API endpoints — KRATOS will scan and detect them automatically.
+            Supported: .json, .yaml, .yml
           </p>
         </div>
         {hasEndpoints && (
@@ -104,7 +108,7 @@ const UploadSpecification = ({ projectId, hasEndpoints = false, onUploadSuccess,
             disabled={clearing || uploading}
             className="px-3 py-2 text-xs font-semibold text-red-400 border border-red-500/20 rounded-lg hover:bg-red-500/5 disabled:opacity-50 transition-colors shrink-0"
           >
-            {clearing ? 'Clearing...' : 'Clear Specification'}
+            {clearing ? 'Clearing...' : 'Clear Endpoints'}
           </button>
         )}
       </div>
@@ -145,7 +149,7 @@ const UploadSpecification = ({ projectId, hasEndpoints = false, onUploadSuccess,
         </div>
 
         <p className="text-white text-sm font-medium mb-1">
-          Drag & drop your specification here
+          Drag & drop your file here
         </p>
         <p className="text-gray-500 text-xs mb-4">or</p>
 
@@ -158,7 +162,9 @@ const UploadSpecification = ({ projectId, hasEndpoints = false, onUploadSuccess,
           {uploading ? 'Uploading...' : 'Choose File'}
         </button>
 
-        <p className="text-gray-600 text-xs mt-4">Max 5MB · JSON / YAML</p>
+        <p className="text-gray-600 text-xs mt-4">
+          Max 5MB · OpenAPI/Swagger or any endpoint JSON
+        </p>
 
         {uploading && (
           <div className="mt-5 max-w-sm mx-auto">
@@ -182,6 +188,24 @@ const UploadSpecification = ({ projectId, hasEndpoints = false, onUploadSuccess,
       {success && (
         <div className="mt-4 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 px-4 py-3 rounded-lg text-sm">
           {success}
+        </div>
+      )}
+
+      {report && (
+        <div className="mt-4 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2">
+          {[
+            ['Scanned', report.totalObjectsScanned],
+            ['Candidates', report.endpointCandidates],
+            ['Imported', report.imported],
+            ['Updated', report.updated],
+            ['Probable', report.probable],
+            ['Ignored', report.ignored],
+          ].map(([label, value]) => (
+            <div key={label} className="bg-black/40 border border-gray-800 rounded-lg px-3 py-2 text-center">
+              <div className="text-[10px] uppercase tracking-wider text-gray-500 mb-0.5">{label}</div>
+              <div className="text-sm font-semibold text-white">{value ?? 0}</div>
+            </div>
+          ))}
         </div>
       )}
     </div>

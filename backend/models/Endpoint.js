@@ -60,6 +60,29 @@ const endpointSchema = new mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    // Legacy field — prefer importSource
+    importType: {
+      type: String,
+      enum: ['swagger', 'custom'],
+      default: 'custom',
+    },
+    importSource: {
+      type: String,
+      enum: ['swagger', 'json', 'postman', 'manual', 'custom'],
+      default: 'json',
+      index: true,
+    },
+    confidenceScore: {
+      type: Number,
+      default: 100,
+      min: 0,
+    },
+    status: {
+      type: String,
+      enum: ['active', 'probable', 'ignored'],
+      default: 'active',
+      index: true,
+    },
   },
   {
     timestamps: true,
@@ -69,6 +92,7 @@ const endpointSchema = new mongoose.Schema(
 endpointSchema.index({ projectId: 1, method: 1, path: 1 }, { unique: true });
 endpointSchema.index({ projectId: 1, tags: 1 });
 endpointSchema.index({ projectId: 1, operationId: 1 });
+endpointSchema.index({ projectId: 1, status: 1 });
 
 export { SUPPORTED_METHODS };
 const Endpoint = mongoose.model('Endpoint', endpointSchema);

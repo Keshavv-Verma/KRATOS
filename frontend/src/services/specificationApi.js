@@ -15,3 +15,15 @@ export const deleteSpecification = async (projectId) => {
   const response = await api.delete(`/projects/${projectId}/specification`);
   return response.data;
 };
+
+export const getProbableEndpoints = async (projectId) => {
+  const response = await api.get(`/projects/${projectId}/endpoints/probable`);
+  return response.data;
+};
+
+export const reviewProbableEndpoint = async (projectId, endpointId, action) => {
+  const response = await api.post(`/projects/${projectId}/endpoints/${endpointId}/review`, {
+    action,
+  });
+  return response.data;
+};

@@ -9,6 +9,11 @@ import DeleteProjectModal from '../components/DeleteProjectModal';
 import UploadSpecification from '../components/UploadSpecification';
 import EndpointTable from '../components/EndpointTable';
 import EndpointDetailsDrawer from '../components/EndpointDetailsDrawer';
+import ProbableEndpointsReview from '../components/ProbableEndpointsReview';
+import {
+  getProbableEndpoints,
+  reviewProbableEndpoint,
+} from '../services/specificationApi';
 import { formatDistanceToNow } from 'date-fns';
 
 const ProjectDetails = () => {
@@ -29,6 +34,8 @@ const ProjectDetails = () => {
   const [sortOrder, setSortOrder] = useState('asc');
   const [selectedEndpoint, setSelectedEndpoint] = useState(null);
   const [discoveredCount, setDiscoveredCount] = useState(0);
+  const [probableEndpoints, setProbableEndpoints] = useState([]);
+  const [reviewLoadingId, setReviewLoadingId] = useState(null);
 
   const {
     endpoints,
@@ -36,6 +43,19 @@ const ProjectDetails = () => {
     loading: endpointsLoading,
     fetchEndpoints,
   } = useEndpoints(id, { search, method, tag, sortBy, sortOrder });
+
+  const loadProbable = async () => {
+    try {
+      const response = await getProbableEndpoints(id);
+      setProbableEndpoints(response.data?.endpoints || []);
+    } catch {
+      setProbableEndpoints([]);
+    }
+  };
+
+  useEffect(() => {
+    if (id) loadProbable();
+  }, [id]);
 
   useEffect(() => {
     if (!search && !method && !tag && !endpointsLoading) {
@@ -71,15 +91,44 @@ const ProjectDetails = () => {
   const handleUploadSuccess = (response) => {
     const count = response?.data?.summary?.total ?? response?.data?.endpoints?.length ?? 0;
     setDiscoveredCount(count);
+    setProbableEndpoints(response?.data?.probableEndpoints || []);
     fetchEndpoints();
-    showToast(response.message || 'Specification uploaded successfully');
+    showToast(response.message || 'Import completed successfully');
   };
 
   const handleSpecCleared = (response) => {
     setDiscoveredCount(0);
+    setProbableEndpoints([]);
     fetchEndpoints();
     setSelectedEndpoint(null);
-    showToast(response.message || 'Specification cleared');
+    showToast(response.message || 'Endpoints cleared');
+  };
+
+  const handleProbableImport = async (endpoint) => {
+    setReviewLoadingId(endpoint.id);
+    try {
+      await reviewProbableEndpoint(id, endpoint.id, 'import');
+      showToast('Endpoint imported');
+      await Promise.all([fetchEndpoints(), loadProbable()]);
+      setDiscoveredCount((c) => c + 1);
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to import endpoint', 'error');
+    } finally {
+      setReviewLoadingId(null);
+    }
+  };
+
+  const handleProbableIgnore = async (endpoint) => {
+    setReviewLoadingId(endpoint.id);
+    try {
+      await reviewProbableEndpoint(id, endpoint.id, 'ignore');
+      showToast('Endpoint ignored');
+      await loadProbable();
+    } catch (err) {
+      showToast(err.response?.data?.message || 'Failed to ignore endpoint', 'error');
+    } finally {
+      setReviewLoadingId(null);
+    }
   };
 
   const scrollToUpload = () => {
@@ -211,7 +260,7 @@ const ProjectDetails = () => {
                 onClick={scrollToUpload}
                 className="w-full px-4 py-3 bg-gray-800 text-white rounded-lg hover:bg-gray-700 transition-colors text-left"
               >
-                Upload Swagger/OpenAPI Spec
+                Upload API Spec / JSON
               </button>
               <button
                 disabled
@@ -234,11 +283,18 @@ const ProjectDetails = () => {
         <div id="upload-specification" className="mb-8">
           <UploadSpecification
             projectId={id}
-            hasEndpoints={discoveredCount > 0}
+            hasEndpoints={discoveredCount > 0 || probableEndpoints.length > 0}
             onUploadSuccess={handleUploadSuccess}
             onCleared={handleSpecCleared}
           />
         </div>
+
+        <ProbableEndpointsReview
+          endpoints={probableEndpoints}
+          loadingId={reviewLoadingId}
+          onImport={handleProbableImport}
+          onIgnore={handleProbableIgnore}
+        />
 
         {discoveredCount === 0 && !endpointsLoading ? (
           <div className="bg-gray-900 border border-gray-800 rounded-lg p-12 text-center">
@@ -249,7 +305,7 @@ const ProjectDetails = () => {
             </div>
             <h3 className="text-xl font-semibold text-white mb-2">No Endpoints Yet</h3>
             <p className="text-gray-400 max-w-md mx-auto">
-              Upload your Swagger or OpenAPI specification to discover and browse your API endpoints.
+              Upload an OpenAPI/Swagger file or any JSON containing API endpoints to discover them automatically.
             </p>
           </div>
         ) : (

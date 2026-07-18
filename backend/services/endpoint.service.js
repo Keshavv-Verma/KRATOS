@@ -16,9 +16,17 @@ export const getProjectEndpointsService = async (projectId, ownerId, options = {
     tag = '',
     sortBy = 'path',
     sortOrder = 'asc',
+    status = 'active',
   } = options;
 
   const query = { projectId };
+
+  // Default to active endpoints only (hide probable / ignored from main list)
+  if (status === 'active') {
+    query.$or = [{ status: 'active' }, { status: { $exists: false } }, { status: null }];
+  } else if (status) {
+    query.status = status;
+  }
 
   if (method) {
     query.method = method.toUpperCase();
@@ -30,11 +38,16 @@ export const getProjectEndpointsService = async (projectId, ownerId, options = {
 
   if (search) {
     const regex = { $regex: search, $options: 'i' };
-    query.$or = [
-      { path: regex },
-      { summary: regex },
-      { operationId: regex },
-    ];
+    const searchClause = {
+      $or: [{ path: regex }, { summary: regex }, { operationId: regex }],
+    };
+    // Combine with status $or carefully
+    if (query.$or) {
+      query.$and = [{ $or: query.$or }, searchClause];
+      delete query.$or;
+    } else {
+      Object.assign(query, searchClause);
+    }
   }
 
   const sortFieldMap = {

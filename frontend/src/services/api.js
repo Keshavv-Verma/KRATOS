@@ -3,9 +3,6 @@ import axios from 'axios';
 const api = axios.create({
   baseURL: '/api',
   withCredentials: true,
-  headers: {
-    'Content-Type': 'application/json',
-  },
 });
 
 // Request interceptor to add access token
@@ -15,6 +12,21 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+
+    // Let the browser set multipart boundary for FormData uploads.
+    // A forced application/json Content-Type breaks multer parsing.
+    if (typeof FormData !== 'undefined' && config.data instanceof FormData) {
+      const headers = config.headers;
+      if (headers) {
+        if (typeof headers.set === 'function') {
+          headers.set('Content-Type', false);
+        } else {
+          delete headers['Content-Type'];
+          delete headers['content-type'];
+        }
+      }
+    }
+
     return config;
   },
   (error) => Promise.reject(error)
