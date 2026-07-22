@@ -53,6 +53,15 @@ const formatEndpoint = (endpoint) => ({
   importSource: endpoint.importSource || endpoint.importType || 'json',
   confidenceScore: endpoint.confidenceScore ?? 100,
   status: endpoint.status || 'active',
+  // Lightweight monitoring summary for list views (no history)
+  monitoringEnabled: Boolean(endpoint.monitoringConfig?.enabled),
+  monitoringStatus: {
+    currentStatus: endpoint.monitoringStatus?.currentStatus || 'unknown',
+    lastCheckedAt: endpoint.monitoringStatus?.lastCheckedAt || null,
+    lastResponseTime: endpoint.monitoringStatus?.lastResponseTime ?? null,
+    consecutiveFailures: endpoint.monitoringStatus?.consecutiveFailures ?? 0,
+    consecutiveSuccesses: endpoint.monitoringStatus?.consecutiveSuccesses ?? 0,
+  },
   createdAt: endpoint.createdAt,
   updatedAt: endpoint.updatedAt,
 });
@@ -234,8 +243,16 @@ export const uploadSpecificationService = async (projectId, ownerId, file) => {
 export const deleteSpecificationService = async (projectId, ownerId) => {
   await getOwnedProjectOrThrow(projectId, ownerId);
 
+  const endpoints = await Endpoint.find({ projectId }).select('_id').lean();
+  const endpointIds = endpoints.map((e) => e._id);
+
+  if (endpointIds.length > 0) {
+    const MonitoringResult = (await import('../models/MonitoringResult.js')).default;
+    await MonitoringResult.deleteMany({ endpointId: { $in: endpointIds } });
+  }
+
   const result = await Endpoint.deleteMany({ projectId });
-  await Project.findByIdAndUpdate(projectId, { endpoints: [] });
+  await Project.findByIdAndUpdate(projectId, { endpoints: [], monitoringEnabled: false, lastMonitoredAt: null });
 
   return {
     message: 'Imported endpoints deleted successfully',

@@ -10,10 +10,12 @@ export const useEndpoints = (projectId, filters = {}) => {
 
   const { search = '', method = '', tag = '', sortBy = 'path', sortOrder = 'asc' } = filters;
 
-  const fetchEndpoints = useCallback(async () => {
+  const fetchEndpoints = useCallback(async ({ silent = false } = {}) => {
     if (!projectId) return;
-    setLoading(true);
-    setError('');
+    if (!silent) {
+      setLoading(true);
+      setError('');
+    }
     try {
       const response = await getProjectEndpoints(projectId, {
         search: search || undefined,
@@ -27,12 +29,14 @@ export const useEndpoints = (projectId, filters = {}) => {
       return response.data;
     } catch (err) {
       const message = err.response?.data?.message || 'Failed to fetch endpoints';
-      setError(message);
-      setEndpoints([]);
-      setTotal(0);
+      if (!silent) {
+        setError(message);
+        setEndpoints([]);
+        setTotal(0);
+      }
       throw err;
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, [projectId, search, method, tag, sortBy, sortOrder]);
 

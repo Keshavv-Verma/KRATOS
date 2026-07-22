@@ -50,6 +50,23 @@ const projectSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+    // Project-level variables for endpoint configuration
+    variables: [{
+      name: {
+        type: String,
+        required: true,
+        trim: true,
+      },
+      value: {
+        type: String,
+        required: true,
+      },
+      description: {
+        type: String,
+        trim: true,
+        default: '',
+      },
+    }],
   },
   {
     timestamps: true,

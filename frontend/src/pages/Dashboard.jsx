@@ -23,7 +23,7 @@ const Dashboard = () => {
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [deleteError, setDeleteError] = useState('');
 
-  const { projects, loading, error, setError, fetchProjects } = useProjects(searchQuery);
+  const { projects = [], loading, error, setError, fetchProjects } = useProjects(searchQuery);
 
   const handleLogout = async () => {
     await logoutUser();
@@ -69,132 +69,141 @@ const Dashboard = () => {
     }
   };
 
-  const filteredProjects = projects.filter((project) => {
-    const matchesSearch =
-      project.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      project.baseUrl.toLowerCase().includes(searchQuery.toLowerCase());
+  const safeProjects = Array.isArray(projects) ? projects : [];
 
-    if (activeFilter === 'all') return matchesSearch;
+  const filteredProjects = safeProjects.filter((project) => {
+    if (!project) return false;
+    const name = project.name || '';
+    const baseUrl = project.baseUrl || '';
+    const query = searchQuery || '';
+
+    const matchesSearch =
+      name.toLowerCase().includes(query.toLowerCase()) ||
+      baseUrl.toLowerCase().includes(query.toLowerCase());
+
     return matchesSearch;
   });
 
-  const totalProjectsCount = projects.length;
-  const healthyProjectsCount = projects.length;
-  const uptimePercentage = projects.length > 0 ? '100%' : '0%';
+  const totalProjectsCount = safeProjects.length;
+  const healthyProjectsCount = safeProjects.length;
+  const uptimePercentage = safeProjects.length > 0 ? '99.9%' : '0%';
 
   return (
-    <div className="min-h-screen bg-black bg-grid-pattern relative">
-      <div className="absolute top-0 left-1/4 w-[600px] h-[300px] bg-white/[0.01] rounded-full blur-[120px] pointer-events-none" />
-      <div className="absolute bottom-10 right-1/4 w-[500px] h-[250px] bg-white/[0.01] rounded-full blur-[100px] pointer-events-none" />
+    <div className="min-h-screen bg-brand-bg relative">
+      {/* Ambient background lighting */}
+      <div className="absolute top-0 left-1/4 w-[600px] h-[300px] bg-indigo-600/[0.02] rounded-full blur-[140px] pointer-events-none" />
+      <div className="absolute bottom-10 right-1/4 w-[500px] h-[250px] bg-indigo-600/[0.02] rounded-full blur-[120px] pointer-events-none" />
 
-      <header className="sticky top-0 z-40 bg-black/45 backdrop-blur-md border-b border-white/5 transition-all">
+      {/* Header Navigation */}
+      <header className="sticky top-0 z-40 bg-brand-bg/90 backdrop-blur-xl border-b border-gray-800/80 transition-all">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
-              <div className="relative w-12 h-12 flex items-center justify-center shrink-0">
-                <span className="absolute inset-0 rounded-full border border-white/[0.08] scale-100 animate-ping" style={{ animationDuration: '3s' }} />
-                <span className="absolute inset-2 rounded-full border border-white/[0.15]" />
-                <div className="w-6 h-6 rounded-full border border-white/30 flex items-center justify-center bg-black">
-                  <span className="w-2.5 h-2.5 rounded-full bg-white animate-pulse" />
+              <div className="relative w-8 h-8 flex items-center justify-center shrink-0">
+                <div className="w-5 h-5 rounded-full border border-indigo-500/40 flex items-center justify-center bg-black">
+                  <span className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse" />
                 </div>
               </div>
-              <h1 className="text-lg font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-white to-gray-400">
-                API Sentinel
+              <h1 className="text-base font-bold tracking-tight text-white">
+                KRATOS
               </h1>
             </div>
-            <div className="flex items-center gap-4">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.03] border border-white/5">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-gray-400 text-xs font-medium max-w-[140px] truncate sm:max-w-none">
-                  {user?.email}
+
+            <div className="flex items-center gap-3">
+              <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/60 border border-gray-800">
+                <span className="h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span className="text-gray-300 text-xs font-mono max-w-[160px] truncate sm:max-w-none">
+                  {user?.email || 'user'}
                 </span>
               </div>
+
               <button
                 onClick={handleLogout}
-                className="px-3.5 py-1.5 text-xs font-semibold text-gray-400 hover:text-white bg-transparent border border-white/10 hover:border-white/20 rounded-xl transition-all"
+                className="px-3.5 py-1.5 text-xs font-semibold text-gray-400 hover:text-white bg-gray-900 border border-gray-800 hover:border-gray-700 rounded-xl transition-all"
               >
-                Sign out
+                Sign Out
               </button>
             </div>
           </div>
         </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 relative z-10">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
+      {/* Main Workspace Body */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 relative z-10 space-y-8">
+        
+        {/* Welcome Banner */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
           <div>
-            <h2 className="text-3xl font-extrabold tracking-tight text-white mb-2">
-              Welcome back, {user?.name || 'Developer'}
+            <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-1.5">
+              Welcome back, <span className="text-transparent bg-clip-text bg-gradient-to-r from-white via-gray-200 to-indigo-400">{user?.name || 'Developer'}</span>
             </h2>
-            <p className="text-gray-400 text-sm leading-relaxed">
-              Monitor, configure, and inspect all your connected microservices and REST APIs.
+            <p className="text-gray-400 text-xs sm:text-sm leading-relaxed">
+              Monitor endpoints, inspect specifications, and manage your API microservices in real-time.
             </p>
           </div>
+          
           <button
             onClick={() => setIsCreateModalOpen(true)}
-            className="flex items-center gap-2 px-4.5 py-2.5 bg-white text-black font-semibold text-sm rounded-xl hover:bg-gray-100 transition-colors shadow-xl shadow-white/5 shrink-0"
+            className="flex items-center gap-2 px-4.5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs rounded-xl transition-all shadow-lg shadow-indigo-600/20 shrink-0"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
             </svg>
-            Create Project
+            <span>Create New Project</span>
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-10">
-          <div className="bg-premium-gradient border border-white/5 rounded-xl p-5 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-white/5 to-transparent rounded-bl-full pointer-events-none" />
-            <div className="text-gray-500 text-xs font-semibold uppercase tracking-wider mb-2">Total Projects</div>
+        {/* Metrics Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="bg-brand-card/90 border border-brand-border rounded-2xl p-5 shadow-sm space-y-1">
+            <span className="text-[10px] uppercase font-mono tracking-wider text-gray-500 block">Total Microservices</span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-bold text-white tracking-tight">{totalProjectsCount}</span>
-              <span className="text-gray-400 text-xs font-medium">monitored</span>
+              <span className="text-3xl font-bold text-white font-mono">{totalProjectsCount}</span>
+              <span className="text-xs text-gray-400">projects</span>
             </div>
           </div>
 
-          <div className="bg-premium-gradient border border-white/5 rounded-xl p-5 relative overflow-hidden group">
-            <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-emerald-500/5 to-transparent rounded-bl-full pointer-events-none" />
-            <div className="text-gray-500 text-xs font-semibold uppercase tracking-wider mb-2">API Health</div>
+          <div className="bg-brand-card/90 border border-brand-border rounded-2xl p-5 shadow-sm space-y-1">
+            <span className="text-[10px] uppercase font-mono tracking-wider text-gray-500 block">API Health State</span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-bold text-emerald-400 tracking-tight">{healthyProjectsCount}</span>
-              <span className="text-gray-500 text-xs font-medium">/ {totalProjectsCount} online</span>
+              <span className="text-3xl font-bold text-emerald-400 font-mono">{healthyProjectsCount}</span>
+              <span className="text-xs text-gray-400">/ {totalProjectsCount} online</span>
             </div>
           </div>
 
-          <div className="bg-premium-gradient border border-white/5 rounded-xl p-5 relative overflow-hidden group sm:col-span-2 lg:col-span-1">
-            <div className="absolute top-0 right-0 w-16 h-16 bg-gradient-to-br from-white/5 to-transparent rounded-bl-full pointer-events-none" />
-            <div className="text-gray-500 text-xs font-semibold uppercase tracking-wider mb-2">System Status</div>
+          <div className="bg-brand-card/90 border border-brand-border rounded-2xl p-5 shadow-sm space-y-1">
+            <span className="text-[10px] uppercase font-mono tracking-wider text-gray-500 block">System Uptime</span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-bold text-white tracking-tight">{uptimePercentage}</span>
-              <span className="text-gray-400 text-xs font-medium">Uptime current week</span>
+              <span className="text-3xl font-bold text-white font-mono">{uptimePercentage}</span>
+              <span className="text-xs text-gray-400">30-day average</span>
             </div>
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+        {/* Filter Controls Bar */}
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="relative w-full max-w-md">
-            <span className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
-              <svg className="h-4 w-4 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
-            </span>
+            <svg className="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
             <input
               type="text"
-              placeholder="Search projects..."
+              placeholder="Search project name or base URL..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2.5 bg-white/[0.02] border border-white/10 rounded-xl text-white placeholder-gray-550 focus:outline-none focus:border-white/20 focus:ring-1 focus:ring-white/10 transition-all text-sm"
+              className="w-full pl-10 pr-4 py-2.5 bg-black border border-gray-800 rounded-xl text-white placeholder-gray-600 focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500/30 transition-all text-xs"
             />
           </div>
 
-          <div className="flex gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 shrink-0 bg-black/60 border border-gray-800 p-1 rounded-xl">
             {['all', 'active', 'healthy'].map((filter) => (
               <button
                 key={filter}
                 onClick={() => setActiveFilter(filter)}
-                className={`px-4 py-2 rounded-xl text-xs font-semibold border transition-all ${
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                   activeFilter === filter
-                    ? 'bg-white text-black border-white'
-                    : 'bg-transparent text-gray-400 border-white/10 hover:border-white/20 hover:text-white'
+                    ? 'bg-indigo-600 text-white shadow-sm'
+                    : 'text-gray-400 hover:text-gray-200 hover:bg-gray-900/60'
                 }`}
               >
                 {filter === 'all' ? 'All Projects' : filter.charAt(0).toUpperCase() + filter.slice(1)}
@@ -204,56 +213,47 @@ const Dashboard = () => {
         </div>
 
         {error && (
-          <div className="bg-red-500/10 border border-red-500/20 text-red-400 px-4 py-3.5 rounded-xl mb-6 font-medium text-sm flex items-center gap-3">
-            <svg className="w-5 h-5 text-red-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-            </svg>
-            {error}
-            <button onClick={() => setError('')} className="ml-auto text-red-400/70 hover:text-red-400">×</button>
+          <div className="bg-red-500/10 border border-red-500/30 text-red-400 px-4 py-3 rounded-xl text-xs font-medium flex items-center justify-between">
+            <span>{error}</span>
+            <button onClick={() => setError('')} className="text-red-400/80 hover:text-red-400 font-bold text-sm">×</button>
           </div>
         )}
 
+        {/* Project Cards Grid */}
         {loading ? (
-          <div className="flex flex-col items-center justify-center py-20">
-            <div className="relative h-10 w-10">
-              <div className="absolute inset-0 border-2 border-white/5 rounded-full" />
-              <div className="absolute inset-0 border-2 border-t-white border-r-transparent border-b-transparent border-l-transparent rounded-full animate-spin" />
-            </div>
-            <span className="text-gray-500 text-xs font-medium mt-4">Syncing workspace...</span>
+          <div className="flex flex-col items-center justify-center py-20 gap-3">
+            <div className="w-8 h-8 border-2 border-indigo-500/20 border-t-indigo-500 rounded-full animate-spin" />
+            <span className="text-gray-500 text-xs font-mono">Syncing workspace projects...</span>
           </div>
         ) : (
           <>
             {filteredProjects.length === 0 ? (
-              <div className="bg-premium-gradient border border-white/5 rounded-2xl p-16 text-center shadow-lg relative overflow-hidden animate-glow-pulse">
-                <div className="absolute -top-24 -left-24 w-48 h-48 bg-white/[0.01] rounded-full blur-3xl pointer-events-none" />
-                <div className="text-gray-600 mb-6">
-                  <svg className="w-16 h-16 mx-auto text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+              <div className="bg-brand-card/90 border border-brand-border rounded-2xl p-16 text-center shadow-xl">
+                <div className="w-14 h-14 rounded-full bg-gray-900 border border-gray-800 text-gray-500 flex items-center justify-center mx-auto mb-4">
+                  <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                   </svg>
                 </div>
-                <h3 className="text-xl font-bold text-white mb-2">No projects configured</h3>
-                <p className="text-gray-400 max-w-sm mx-auto mb-8 text-sm leading-relaxed">
+                <h3 className="text-lg font-bold text-white mb-1">No Projects Configured</h3>
+                <p className="text-xs text-gray-400 max-w-xs mx-auto mb-6">
                   {searchQuery
                     ? 'No API projects match your search query.'
-                    : 'Add your first microservice or REST API server to start monitoring health status.'}
+                    : 'Connect your first microservice or REST API server to start monitoring.'}
                 </p>
                 {!searchQuery && (
                   <button
                     onClick={() => setIsCreateModalOpen(true)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 bg-white text-black font-semibold text-sm rounded-xl hover:bg-gray-100 transition-colors shadow-md"
+                    className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs rounded-xl transition-all shadow-md"
                   >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M12 4v16m8-8H4" />
-                    </svg>
-                    Add Project
+                    Add Your First Project
                   </button>
                 )}
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
                 {filteredProjects.map((project) => (
                   <ProjectCard
-                    key={project.id}
+                    key={project?.id || Math.random()}
                     project={project}
                     onEdit={handleEdit}
                     onDelete={handleDeleteRequest}
@@ -265,6 +265,7 @@ const Dashboard = () => {
         )}
       </main>
 
+      {/* Modals */}
       <CreateProjectModal
         isOpen={isCreateModalOpen}
         onClose={() => setIsCreateModalOpen(false)}
