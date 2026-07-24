@@ -99,14 +99,21 @@ const Dashboard = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center justify-between h-16">
             <div className="flex items-center gap-3">
-              <div className="relative w-8 h-8 flex items-center justify-center shrink-0">
-                <div className="w-5 h-5 rounded-full border border-indigo-500/40 flex items-center justify-center bg-black">
-                  <span className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse" />
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard')}
+                className="flex items-center gap-3 group"
+                title="Go to Dashboard"
+              >
+                <div className="relative w-8 h-8 flex items-center justify-center shrink-0">
+                  <div className="w-5 h-5 rounded-full border border-indigo-500/40 flex items-center justify-center bg-black">
+                    <span className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse" />
+                  </div>
                 </div>
-              </div>
-              <h1 className="text-base font-bold tracking-tight text-white">
-                KRATOS
-              </h1>
+                <h1 className="text-base font-bold tracking-tight text-white group-hover:text-indigo-300 transition-colors">
+                  KRATOS
+                </h1>
+              </button>
             </div>
 
             <div className="flex items-center gap-3">

@@ -10,6 +10,7 @@ import endpointRoutes from './routes/endpoint.routes.js';
 import endpointConfigurationRoutes from './routes/endpointConfiguration.routes.js';
 import projectVariablesRoutes from './routes/projectVariables.routes.js';
 import monitoringRoutes from './routes/monitoring.routes.js';
+import bulkEndpointOperationsRoutes from './routes/bulkEndpointOperations.routes.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { startScheduler } from './services/scheduler.service.js';
 
@@ -36,6 +37,7 @@ app.use('/api/endpoints', endpointRoutes);
 app.use('/api/endpoints', endpointConfigurationRoutes);
 app.use('/api/variables', projectVariablesRoutes);
 app.use('/api/monitoring', monitoringRoutes);
+app.use('/api/bulk', bulkEndpointOperationsRoutes);
 
 // Error handling
 app.use(notFound);

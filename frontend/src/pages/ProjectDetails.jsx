@@ -244,16 +244,21 @@ const ProjectDetails = () => {
 
               <div className="h-4 w-px bg-gray-800" />
 
-              <div className="flex items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => navigate('/dashboard')}
+                className="flex items-center gap-2.5 group"
+                title="Go to Dashboard"
+              >
                 <div className="relative w-8 h-8 flex items-center justify-center shrink-0">
                   <div className="w-5 h-5 rounded-full border border-indigo-500/40 flex items-center justify-center bg-black">
                     <span className="w-2 h-2 rounded-full bg-indigo-400 animate-pulse" />
                   </div>
                 </div>
-                <h1 className="text-base font-bold tracking-tight text-white">
+                <h1 className="text-base font-bold tracking-tight text-white group-hover:text-indigo-300 transition-colors">
                   KRATOS
                 </h1>
-              </div>
+              </button>
             </div>
 
             <div className="flex items-center gap-3">
@@ -502,6 +507,8 @@ const ProjectDetails = () => {
               onSortByChange={setSortBy}
               onSortOrderChange={setSortOrder}
               onEndpointClick={setSelectedEndpoint}
+              projectId={id}
+              onBulkOperationComplete={fetchEndpoints}
             />
           </div>
         )}

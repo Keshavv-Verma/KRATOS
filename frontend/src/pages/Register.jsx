@@ -13,7 +13,7 @@ const Register = () => {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const { registerUser } = useAuth();
+  const { registerUser, isAuthenticated, loading: authLoading, user } = useAuth();
   const navigate = useNavigate();
 
   const handleChange = (e) => {
@@ -49,6 +49,53 @@ const Register = () => {
       setLoading(false);
     }
   };
+
+  if (authLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-brand-bg">
+        <div className="text-gray-400 text-sm">Loading...</div>
+      </div>
+    );
+  }
+
+  if (isAuthenticated) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-brand-bg px-4 relative overflow-hidden">
+        <div className="absolute top-1/4 left-1/3 w-[500px] h-[300px] bg-indigo-600/[0.03] rounded-full blur-[140px] pointer-events-none" />
+        <div className="absolute bottom-1/4 right-1/3 w-[400px] h-[250px] bg-indigo-600/[0.03] rounded-full blur-[120px] pointer-events-none" />
+
+        <div className="w-full max-w-[420px] relative z-10 py-8">
+          <div className="text-center mb-8 flex flex-col items-center">
+            <div className="relative w-12 h-12 mb-3.5 flex items-center justify-center">
+              <div className="w-7 h-7 rounded-full border border-indigo-500/40 flex items-center justify-center bg-black shadow-lg shadow-indigo-500/20">
+                <span className="w-2.5 h-2.5 rounded-full bg-indigo-400 animate-pulse" />
+              </div>
+            </div>
+            <h1 className="text-2xl font-extrabold tracking-tight text-white mb-1">KRATOS API Sentinel</h1>
+          </div>
+
+          <div className="bg-brand-card/90 backdrop-blur-xl border border-brand-border p-8 rounded-2xl shadow-2xl space-y-5 text-center">
+            <div className="bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 px-3.5 py-3 rounded-xl text-sm">
+              You are already logged in
+              {user?.email ? (
+                <span className="block text-xs text-emerald-400/80 mt-1 font-mono">{user.email}</span>
+              ) : null}
+            </div>
+            <p className="text-xs text-gray-400">
+              Continue to your dashboard or sign out from there if you need a different account.
+            </p>
+            <button
+              type="button"
+              onClick={() => navigate('/dashboard')}
+              className="w-full bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs py-3 rounded-xl transition-all duration-200 shadow-lg shadow-indigo-600/20"
+            >
+              Go to Dashboard
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-brand-bg px-4 relative overflow-hidden">

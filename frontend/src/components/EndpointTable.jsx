@@ -1,4 +1,6 @@
+import { useState, useEffect } from 'react';
 import EndpointRow from './EndpointRow';
+import { bulkToggleEndpointMonitoring, getEndpointsSummary } from '../services/bulkOperationsService';
 
 const METHODS = ['', 'GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS', 'TRACE'];
 const SORT_OPTIONS = [
@@ -22,7 +24,59 @@ const EndpointTable = ({
   onSortByChange,
   onSortOrderChange,
   onEndpointClick,
+  projectId,
+  onBulkOperationComplete,
 }) => {
+  const [bulkLoading, setBulkLoading] = useState(false);
+  const [summary, setSummary] = useState(null);
+  const [showConfirmDialog, setShowConfirmDialog] = useState(false);
+  const [pendingAction, setPendingAction] = useState(null);
+
+  const handleBulkToggle = async (enabled) => {
+    if (!projectId) return;
+    
+    setPendingAction(enabled);
+    setShowConfirmDialog(true);
+  };
+
+  const confirmBulkToggle = async () => {
+    setShowConfirmDialog(false);
+    setBulkLoading(true);
+    try {
+      const filters = { method, tag, search };
+      await bulkToggleEndpointMonitoring(projectId, pendingAction, filters);
+      await fetchSummary();
+      // Trigger parent to refresh endpoints list
+      onBulkOperationComplete?.();
+    } catch (error) {
+      console.error('Bulk toggle failed:', error);
+    } finally {
+      setBulkLoading(false);
+      setPendingAction(null);
+    }
+  };
+
+  const cancelBulkToggle = () => {
+    setShowConfirmDialog(false);
+    setPendingAction(null);
+  };
+
+  const fetchSummary = async () => {
+    if (!projectId) return;
+    
+    try {
+      const filters = { method, tag, search };
+      const response = await getEndpointsSummary(projectId, filters);
+      setSummary(response.data);
+    } catch (error) {
+      console.error('Failed to fetch summary:', error);
+    }
+  };
+
+  // Fetch summary when filters change
+  useEffect(() => {
+    if (projectId) fetchSummary();
+  }, [projectId, search, method, tag]);
   return (
     <div className="bg-brand-card/90 border border-brand-border rounded-2xl overflow-hidden shadow-xl">
       {/* Filters Toolbar */}
@@ -100,7 +154,67 @@ const EndpointTable = ({
             <span>{sortOrder === 'asc' ? '↑ Asc' : '↓ Desc'}</span>
           </button>
         </div>
+
+        {/* Bulk Actions */}
+        {projectId && (
+          <div className="flex items-center gap-2 border-t border-gray-800/80 pt-4 lg:border-t-0 lg:pt-0">
+            {summary && (
+              <span className="text-xs text-gray-400">
+                {summary.enabled} enabled, {summary.disabled} disabled
+              </span>
+            )}
+            <button
+              onClick={() => handleBulkToggle(true)}
+              disabled={bulkLoading}
+              className="px-3 py-2 bg-green-600/10 border border-green-500/20 text-green-400 rounded-xl text-xs font-medium hover:bg-green-600/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {bulkLoading ? 'Processing...' : 'Enable All'}
+            </button>
+            <button
+              onClick={() => handleBulkToggle(false)}
+              disabled={bulkLoading}
+              className="px-3 py-2 bg-red-600/10 border border-red-500/20 text-red-400 rounded-xl text-xs font-medium hover:bg-red-600/20 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {bulkLoading ? 'Processing...' : 'Disable All'}
+            </button>
+          </div>
+        )}
       </div>
+
+      {/* Confirmation Dialog */}
+      {showConfirmDialog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm">
+          <div className="bg-gray-900 border border-gray-800 rounded-xl p-6 max-w-md w-full mx-4 shadow-2xl">
+            <h3 className="text-lg font-semibold text-white mb-2">
+              {pendingAction ? 'Enable Monitoring' : 'Disable Monitoring'}
+            </h3>
+            <p className="text-sm text-gray-400 mb-4">
+              {pendingAction 
+                ? `Are you sure you want to enable monitoring for ${summary?.total || 0} endpoint(s)?`
+                : `Are you sure you want to disable monitoring for ${summary?.total || 0} endpoint(s)?`
+              }
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={cancelBulkToggle}
+                className="px-4 py-2 bg-gray-800 text-white rounded-lg text-sm font-medium hover:bg-gray-700 transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={confirmBulkToggle}
+                className={`px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  pendingAction
+                    ? 'bg-green-600 text-white hover:bg-green-700'
+                    : 'bg-red-600 text-white hover:bg-red-700'
+                }`}
+              >
+                {pendingAction ? 'Enable' : 'Disable'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Table Content */}
       {loading ? (
